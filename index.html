@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Cina 2026</title>
+<style>
+*{box-sizing:border-box;margin:0;font-family:system-ui,-apple-system,sans-serif}
+body{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:22px;background:#d6efe2}
+form{width:100%;max-width:320px;text-align:center;background:#fff;border:2.5px solid #3b5bdb;border-radius:22px;padding:26px 20px}
+img{width:104px;height:104px;border-radius:24px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+h1{font-size:23px;margin:14px 0 4px;color:#1b2430}
+p{font-size:14px;color:#1b2430;opacity:.75;margin-bottom:16px}
+input,button{width:100%;font-size:17px;padding:13px;border-radius:14px}
+input{border:2px solid #3b5bdb;background:#fff;color:#1b2430;text-align:center}
+button{margin-top:10px;border:0;background:#3b5bdb;color:#fff;font-weight:800}
+#err{color:#c92a2a;opacity:1;font-weight:700;margin:12px 0 0;min-height:18px}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icona-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cina 2026">
+<meta name="theme-color" content="#d6efe2">
+<script>
+if("serviceWorker" in navigator){
+  /* a ogni apertura e a ogni rientro si chiede se c'e' una versione nuova (si vede all'apertura successiva) */
+  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ const u=()=>r.update().catch(()=>{}); u();
+    document.addEventListener("visibilitychange",()=>{ if(!document.hidden) u(); }); });
+  /* avviso: la mappa e' salvata sul telefono */
+  navigator.serviceWorker.ready.then(()=>{ const t=document.createElement("div"); t.textContent="✅ Salvata: funziona senza internet";
+    t.style.cssText="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2000;background:#15803d;color:#fff;font:700 13px system-ui,sans-serif;padding:9px 14px;border-radius:20px;white-space:nowrap;box-shadow:0 3px 12px rgba(0,0,0,.3);pointer-events:none";
+    const show=()=>{ document.body.appendChild(t); setTimeout(()=>t.remove(),3500); };
+    document.body?show():addEventListener("DOMContentLoaded",show); });
+}
+</script>
+
+</head>
+<body>
+<form id="f" autocomplete="on">
+  <img src="icona-192.png" alt="">
+  <h1>Cina Natale 2026</h1>
+  <p>Solo per il nostro gruppo</p>
+  <input id="pw" type="password" placeholder="Password" autocomplete="current-password" autocapitalize="off" required>
+  <button id="ok">Entra</button>
+  <p id="err"></p>
+</form>
+<script>
+(()=>{ /* nessuna variabile globale: la mappa decifrata prende il posto di questa pagina */
+const SALT="kFHO+OY/2M3WhWCvsMLTdw==", K="cina_chiave";
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const msg=t=>{ const e=document.getElementById("err"); if(e) e.textContent=t; };
+async function derive(pw){
+  const m=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:b64(SALT),iterations:600000},m,512));
+}
+async function apri(k){
+  const r=await fetch("dati.bin"); if(!r.ok) throw new Error("rete");
+  const d=new Uint8Array(await r.arrayBuffer()), body=d.subarray(0,d.length-32), mac=d.subarray(d.length-32);
+  const h=await crypto.subtle.importKey("raw",k.slice(32),{name:"HMAC",hash:"SHA-256"},false,["verify"]);
+  if(!await crypto.subtle.verify("HMAC",h,mac,body)) return false;
+  const a=await crypto.subtle.importKey("raw",k.slice(0,32),"AES-CBC",false,["decrypt"]);
+  const html=new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-CBC",iv:body.subarray(0,16)},a,body.subarray(16)));
+  document.open(); document.write(html); document.close(); return true;
+}
+const salvata=(()=>{ try{ return localStorage.getItem(K); }catch(e){ return null; } })();
+if(salvata) apri(b64(salvata)).then(ok=>{ if(!ok){ localStorage.removeItem(K); msg("La password è cambiata: scrivila di nuovo."); } }).catch(()=>msg("Apri una volta con internet."));
+document.getElementById("f").addEventListener("submit",async e=>{
+  e.preventDefault(); const btn=document.getElementById("ok"); btn.disabled=true; btn.textContent="Controllo…"; msg("");
+  try{
+    const k=await derive(document.getElementById("pw").value.trim().toLowerCase());
+    try{ localStorage.setItem(K,btoa(String.fromCharCode(...k))); }catch(_){}
+    if(!await apri(k)){ localStorage.removeItem(K); msg("Password sbagliata"); }
+  }catch(_){ msg("Apri una volta con internet."); }
+  btn.disabled=false; btn.textContent="Entra";
+});
+})();
+</script>
+</body>
+</html>
